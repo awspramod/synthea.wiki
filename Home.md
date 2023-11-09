@@ -21,6 +21,7 @@ Download the binary distribution to a local directory:
 
 - [https://github.com/synthetichealth/synthea/releases/download/master-branch-latest/synthea-with-dependencies.jar](https://github.com/synthetichealth/synthea/releases/download/master-branch-latest/synthea-with-dependencies.jar)
 
+![ec2-connect](https://github.com/awspramod/synthea/assets/149117390/77c41311-d676-4a44-8bd5-84803ccb559d)
 
 # Running Synthea<sup>TM</sup>
 
