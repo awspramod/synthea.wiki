@@ -4,6 +4,13 @@ Amazon Elastic Compute Cloud (Amazon EC2) is a versatile computing platform that
 
 CloudFormation is a tool that automates deployments, making it easier to set up the necessary resources and install any prerequisites, like Amazon Corretto (a free, cross-platform, production-ready version of OpenJDK). When you pair this with Amazon S3 storage, you can store large amounts of data at a lower cost.
 
+When it comes to selecting the right deployment option, there are several key factors to keep in mind. Let's take a closer look at what you should consider:
+1. **Simplified Setup**: You won't have to worry about downloading and installing Java JDK on your local machine. This hassle-free approach allows you to get started quickly without any technical hurdles.
+2. **Tailored Resources**: You have a range of options at your fingertips, allowing you to customize your computing and memory resources to perfectly match your dataset generation needs. Whether you're working with small-scale projects or data-intensive tasks, there's a solution that suits you.
+3. **Data Storage**: With a deployment option that offers persistent storage, you can securely and conveniently store your generated datasets. This ensures your data is readily available and safe, ready to be used whenever you need it.
+4. **Enhanced Analytics**: AWS provides a wide array of data analytics services that go beyond dataset generation. Discover the world of data transformation and advanced analytics on your datasets by exploring the offerings available on AWS. For more information, visit [Analytics on AWS](https://aws.amazon.com/big-data/datalakes-and-analytics/) to learn how you can take your data analysis to the next level.
+
+
 These instructions are intended for those just wishing to run Synthea on [Amazon EC2](https://aws.amazon.com/ec2/). Those wishing to examine the Synthea source code, extend it or build the code locally should follow the [Developer Setup and Running](https://github.com/synthetichealth/synthea/wiki/Developer-Setup-and-Running) instructions instead.
 
 ## Prerequisites
@@ -12,72 +19,66 @@ These instructions are intended for those just wishing to run Synthea on [Amazon
 
 ## Deployment
 
-1. Download [Cloudformation template](https://github.com/awspramod/synthea/blob/master/config/aws/CloudFormation.yaml) to local drive.
-2. Go to the CloudFormation console using this [link](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/create) 
-   | :zap:        Ignore at your own risk!   |
-   |-----------------------------------------|
+### To choose a Region
+1. Sign in to the [AWS Management Console](https://console.aws.amazon.com/).
+2. In the navigation bar, choose the name of the currently displayed Region. Then choose the Region to which you want to switch.
 
-Download the binary distribution to a local directory:
+### Deploying CloudFormation Template
+1. You can download the [CloudFormation](https://github.com/synthea/blob/master/config/aws/CloudFormation.yaml) template for this solution before deploying it.
+2. Open the [AWS CloudFormation](https://console.aws.amazon.com/cloudformation).
+3. Choose **Create Stack**, select *With new resources (standard)* from the menu option.
+4. Under **Prerequisite - Prepare template** section:
+    - For *Prepare template*, choose **Template is ready**.
+5. Under **Specify template** section:
+    - For *Template source*, choose **Upload a template file**.
+    - For *Upload a template file* select **Choose file**, and select the file that you downloaded at the beginning of this section.
+    - Select **Next**
+6. Under **Specify stack details** section, provide the following required parameters for the CloudFormation template.
+    - Enter stack name as **synthea-on-aws**.
+7. Under the **Parameters** section:
+    - For Instance Type, select the instance type based on your resource needs. Visit [Instance-Types](https://aws.amazon.com/ec2/instance-types/) page to learn more about configuration.
+    - Select KeyPair, if you don't have one already in your AWS account, follow these [directions](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/create-key-pairs.html) to create one. 
+    - For **MyIp**, input your private IP address followed by a /32. You can find your local IP by searching [What is my IP](https://www.google.com/search?q=What+is+my+ip%3F&rlz) .
+    - For **SubnetId**, select the first subnet from the available list of subnets.
+    - For **VpcId**, select the default VPC from the available list of VPCs. You should only see one VPC (the default VPC) in the drop-down list.
+8. Click on **Next**.
+9. Retain all selected default values on the *Configure stack options* screen and click on **Next**.
+10. In the Review screen, select the checkbox for *I acknowledge that AWS CloudFormation might create IAM resources*.
+11. Click on **Submit**.
+12. Once the stack deployment is complete, you will see a status of *"CREATE_COMPLETE"*.
 
-- [https://github.com/synthetichealth/synthea/releases/download/master-branch-latest/synthea-with-dependencies.jar](https://github.com/synthetichealth/synthea/releases/download/master-branch-latest/synthea-with-dependencies.jar)
 
-![ec2-connect](https://github.com/awspramod/synthea/assets/149117390/77c41311-d676-4a44-8bd5-84803ccb559d)
+## Generate synthetic data using Synthea<sup>TM</sup>
+### Connect to EC2 instance
+- Open the Amazon EC2 console at https://console.aws.amazon.com/ec2/.
+- In the navigation pane, choose **Instances**.
+- Select the instance that starts with the name **Synthea** and choose **Connect**.
+- Choose **EC2 Instance Connect.
+- Verify the user name and choose **Connect** to open a terminal window.
 
-# Running Synthea<sup>TM</sup>
+### Generate synthetic dataset
+- Instance already has Amazon Corretto and synthea-with-dependencies.jar installed.
+- You can type command that generates synthetic datasets. ex: `java -jar synthea-with-dependencies.jar -p 1000`
 
-```
-cd /directory/you/downloaded/synthea/to
-java -jar synthea-with-dependencies.jar
-```
+### Copying output to S3 for persistance storage
+- On the terminal window type a following command to copy output to S3. `aws s3 sync output s3://synthea-output-xxxxxx` where `xxxxxxx` is your AWS account number. 
 
-When you run this command, you should see output similar to the following:
 
-```
-Scanned 60 modules and 36 submodules.
-Loading submodule modules/breast_cancer/tnm_diagnosis.json
-Loading submodule modules/allergies/allergy_incidence.json
-Loading submodule modules/dermatitis/moderate_cd_obs.json
-...
-Loading module modules/opioid_addiction.json
-Loading module modules/dialysis.json
-...
-Loading module modules/hypertension.json
-Running with options:
-Population: 1
-Seed: 1570658792125
-Provider Seed:1570658792125
-Location: Massachusetts
-Min Age: 0
-Max Age: 140
-1 -- Arthur650 Carroll471 (39 y/o M) Southwick, Massachusetts 
-{alive=1, dead=0}
-```
-This command takes additional parameters to specify different regions or common run options. Any options not specified are left at the default value.
-
-```
-java -jar synthea-with-dependencies.jar [-h]
-                                        [-s seed] 
-                                        [-r referenceDate as YYYYMMDD]
-                                        [-cs clinician seed]
-                                        [-p populationSize]
-                                        [-g gender]
-                                        [-a minAge-maxAge]
-                                        [-c localConfigFilePath]
-                                        [-d localModulesDirPath]
-                                        [state [city]]
-```
-
-Some examples:
-
- -  `java -jar synthea-with-dependencies.jar -h` -- output help messages and command line options and quit without further processing
- -  `java -jar synthea-with-dependencies.jar Massachusetts` -- to generate a population in all cities and towns in Massachusetts
- -  `java -jar synthea-with-dependencies.jar Alaska Juneau` -- to generate a population in only Juneau, Alaska
- -  `java -jar synthea-with-dependencies.jar -s 12345` -- to generate a population using seed 12345. Populations generated with the same seed and the same version of Synthea should be identical
- -  `java -jar synthea-with-dependencies.jar -p 1000` -- to generate a population of 1000 patients
- -  `java -jar synthea-with-dependencies.jar -a 30-40` -- to generate a population of 30 to 40 year olds
- -  `java -jar synthea-with-dependencies.jar -g F` -- to generate only female patients
- -  `java -jar synthea-with-dependencies.jar -s 987 Washington Seattle` -- to generate a population in only Seattle, Washington, using seed 987
- -  `java -jar synthea-with-dependencies.jar -s 21 -p 100 Utah "Salt Lake City"` -- to generate a population of 100 patients in Salt Lake City, Utah, using seed 21
- -   `java -jar synthea-with-dependencies.jar --exporter.fhir.use_us_core_ig true` -- generate a population that exports FHIR according to the US Core R4 Implementation Guide profiles.
+## Clean Up
+- Before you delete the S3 bucket, you must first empty the bucket.
+    - Navigate to the [Amazon S3 console](https://s3.console.aws.amazon.com/s3/home).
+    - Click the **Bucket name** link of the bucket you created **(synthea-output-xxxxxx)**.
+    - Check the top box to select all objects in the bucket. In the Actions menu, select Delete. Confirm by choosing Delete in the confirmation modal.
+- Go to the CloudFormation console [(or click here)](https://console.aws.amazon.com/cloudformation/).
+    - You will see a stack that you created in the earlier section of the lab, **select** stack and click on **Delete** button.
+    - Select **Delete** on the prompt titled **Delete stack?**.
+    - The stack status will change to **DELETE_IN_PROGRESS**.
+    - After a few moments, all the resources created by stacks will be *deleted*.
+- If AWS CloudFormation fails to delete your stack, you can follow the below instructions to manually delete resources.
+    - To terminate an instance
+        - Open the [Amazon EC2 console](https://console.aws.amazon.com/ec2/).
+        - In the navigation pane, choose **Instances**.
+        - Select the instance that starts with the name *Synthea*, and choose Instance state, Terminate instance.
+        - Choose Terminate when prompted for confirmation.
 
 **[Next: Common Configuration](https://github.com/synthetichealth/synthea/wiki/Common-Configuration)**
